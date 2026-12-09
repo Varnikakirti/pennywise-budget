@@ -15,6 +15,10 @@ Continue (not rebuild) the existing Lovable-built Pennywise personal finance sit
 - Google provider enabled but has no OAuth secret -> Google button hidden via VITE_ENABLE_GOOGLE_LOGIN=false.
 - All email links (confirm/reset) redirect to Lovable preview site (Site URL); preview URL not allowlisted. Sign-up still works: confirm via email link, return, log in.
 - Recommended next: move to user-owned Supabase project (same schema) for full control.
+## Migration to user-owned Supabase (Dec 2026)
+- New project ref rtlqgqdeqmsltawaxylp connected (frontend VITE_SUPABASE_URL/KEY, backend SUPABASE_URL/KEY). URL normalised (strips /rest/v1).
+- Setup SQL: /app/frontend/supabase/setup_new_project.sql (also served at /pennywise-setup.sql). Waiting on user to run it, set Site URL/Redirect URLs, enable Google.
+- Google button now auto-shows when Supabase reports google provider enabled.
 ## Pending / blocked
 - Logged-in E2E testing blocked: needs a confirmed Supabase test user (user to create via Dashboard).
 - Google OAuth redirect URL must be added in Supabase Dashboard.

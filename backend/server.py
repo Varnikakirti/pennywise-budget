@@ -1,4 +1,5 @@
 import json
+import re
 import os
 import uuid
 from pathlib import Path
@@ -14,7 +15,7 @@ from emergentintegrations.llm.chat import LlmChat, StreamDone, TextDelta, UserMe
 
 load_dotenv(Path(__file__).parent / ".env")
 
-SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
+SUPABASE_URL = re.sub(r"/(rest|auth)/v1/?$", "", os.environ["SUPABASE_URL"].rstrip("/"))
 SUPABASE_KEY = os.environ["SUPABASE_PUBLISHABLE_KEY"]
 LLM_KEY = os.environ["EMERGENT_LLM_KEY"]
 

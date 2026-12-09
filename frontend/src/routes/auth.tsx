@@ -24,6 +24,18 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function useGoogleEnabled(): boolean {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const url = (import.meta.env["VITE_SUPABASE_URL"] as string).replace(/\/(rest|auth)\/v1\/?$|\/+$/, "");
+    fetch(`${url}/auth/v1/settings`, { headers: { apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string } })
+      .then((r) => r.json() as Promise<{ external?: { google?: boolean } }>)
+      .then((d) => setEnabled(d.external?.google === true))
+      .catch(() => setEnabled(false));
+  }, []);
+  return enabled;
+}
+
 function GoogleLogo() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={18} height={18} aria-hidden="true">
@@ -51,6 +63,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const googleEnabled = useGoogleEnabled();
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -195,7 +208,7 @@ function AuthPage() {
                 </Button>
               </form>
 
-              {mode !== "forgot" && import.meta.env["VITE_ENABLE_GOOGLE_LOGIN"] === "true" && (
+              {mode !== "forgot" && googleEnabled && (
                 <>
                   <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
