@@ -94,7 +94,7 @@ function AuthPage() {
         });
         if (err) throw err;
         if (data.session) await navigate({ to: "/overview", replace: true });
-        else setSent(`We sent a confirmation link to ${cleanEmail}. Open it to activate your account, then log in.`);
+        else setSent(`We sent a confirmation link to ${cleanEmail}. Open it to activate your account (it may open a Lovable page — that's fine), then come back here and log in.`);
       } else {
         const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -195,7 +195,7 @@ function AuthPage() {
                 </Button>
               </form>
 
-              {mode !== "forgot" && (
+              {mode !== "forgot" && import.meta.env["VITE_ENABLE_GOOGLE_LOGIN"] === "true" && (
                 <>
                   <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />

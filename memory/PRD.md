@@ -10,6 +10,11 @@ Continue (not rebuild) the existing Lovable-built Pennywise personal finance sit
 - Replaced Lovable OAuth broker with native Supabase Google OAuth; removed "Continue with Lovable".
 - Built 8 missing routes: transactions (filter/search/edit/delete/CSV), reports (6-month chart, category totals, rule-based summary, CSV), budgets (overall + category), goals (create/contribute/delete), penny (AI chat), recurring (add/toggle/delete + auto-generation RPC), converter (live rates), settings (profile, currency, avatar, notifications, theme, categories).
 - Unit tests (10) pass. Public pages verified.
+## Login findings (Dec 2026)
+- Supabase project is Lovable Cloud managed: user has NO dashboard access.
+- Google provider enabled but has no OAuth secret -> Google button hidden via VITE_ENABLE_GOOGLE_LOGIN=false.
+- All email links (confirm/reset) redirect to Lovable preview site (Site URL); preview URL not allowlisted. Sign-up still works: confirm via email link, return, log in.
+- Recommended next: move to user-owned Supabase project (same schema) for full control.
 ## Pending / blocked
 - Logged-in E2E testing blocked: needs a confirmed Supabase test user (user to create via Dashboard).
 - Google OAuth redirect URL must be added in Supabase Dashboard.
