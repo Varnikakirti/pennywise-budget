@@ -5,6 +5,7 @@ import piggy from "@/assets/piggy.png.asset.json";
 import { useApp } from "@/components/app/app-context";
 import { IncomeExpenseChart, LegendDot, SliceLegend, Sparkline, SpendingDonut } from "@/components/app/charts";
 import { EmptyState, LoadingBlock } from "@/components/app/empty-state";
+import { GoalBadges } from "@/components/app/goal-badges";
 import { PageHeader } from "@/components/app/page-header";
 import { TransactionDialog, TxnRow } from "@/components/app/txn-parts";
 import { WellnessCard } from "@/components/app/wellness-card";
@@ -105,6 +106,7 @@ function Overview() {
         <LoadingBlock label="Adding up your month…" />
       ) : (
         <div className="grid gap-5">
+          <GoalBadges />
           <section aria-label="Monthly summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               icon={TrendingUp}
