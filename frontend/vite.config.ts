@@ -9,12 +9,15 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-export default defineConfig({
+  export default defineConfig({
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+    // Redirect TanStack Start's bundled server entry to src/server.ts (your SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
-    spa: {enabled: true}
+    spa: { enabled: true },
+  },
+  nitro: {
+    preset: "static",
   },
   vite: {
     server: { host: "0.0.0.0", port: 3000, strictPort: true, allowedHosts: true },
