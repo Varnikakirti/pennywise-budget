@@ -1,0 +1,18 @@
+# Pennywise PRD
+## Original problem
+Continue (not rebuild) the existing Lovable-built Pennywise personal finance site (ZIP upload). Keep Supabase (no MongoDB), keep cream/beige/deep-teal/mint/peach design, RLS on, no service-role keys in frontend. Every feature functional: transactions CRUD, dashboard from real DB data, reports/budgets/goals accurate, persistence, Penny AI on real records.
+## Architecture
+- /app/frontend: TanStack Start SSR (Vite 8) served on :3000 via `yarn start`; Supabase JS client (publishable key) + RLS.
+- /app/backend: FastAPI, only /api/penny/chat (verifies Supabase JWT, reads user's records via REST with user token, Gemini 3 Flash via Emergent LLM key, SSE stream).
+- Supabase project hcoslymsdupsrpfasjan; schema in supabase/migrations/0000_pennywise_schema.sql.
+## Done (Dec 2026)
+- Rebuilt flattened ZIP into original folder structure; restored dot-files; installed deps; generated missing logo/piggy assets.
+- Replaced Lovable OAuth broker with native Supabase Google OAuth; removed "Continue with Lovable".
+- Built 8 missing routes: transactions (filter/search/edit/delete/CSV), reports (6-month chart, category totals, rule-based summary, CSV), budgets (overall + category), goals (create/contribute/delete), penny (AI chat), recurring (add/toggle/delete + auto-generation RPC), converter (live rates), settings (profile, currency, avatar, notifications, theme, categories).
+- Unit tests (10) pass. Public pages verified.
+## Pending / blocked
+- Logged-in E2E testing blocked: needs a confirmed Supabase test user (user to create via Dashboard).
+- Google OAuth redirect URL must be added in Supabase Dashboard.
+## Backlog
+- P1: E2E test logged-in pages once test user exists; responsive check of all pages.
+- P2: Persist Penny chat history in Supabase (needs new migration – discuss first); transparent PNG assets.
