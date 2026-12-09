@@ -24,6 +24,7 @@ Continue (not rebuild) the existing Lovable-built Pennywise personal finance sit
 - No service-role key: SECURITY DEFINER fn public.claim_weekly_digests(token, week_start) returns aggregates only for notify_reports users; token sha256 stored in private.app_tokens; send log private.weekly_digest_log (idempotent), release on failure.
 - SQL: supabase/migrations/0001_weekly_digest.sql (served /weekly-digest-setup.sql) — USER MUST RUN IT.
 - Email via Emergent managed Resend (backend/digest.py), test send to delivered@resend.dev OK.
+- Savings goal nudges added (goals jsonb in claim fn; goal_nudge() in digest.py).
 ## Pending / blocked
 - Logged-in E2E testing blocked: needs a confirmed Supabase test user (user to create via Dashboard).
 - Google OAuth redirect URL must be added in Supabase Dashboard.

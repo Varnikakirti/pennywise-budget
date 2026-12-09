@@ -13,12 +13,13 @@ create table if not exists private.weekly_digest_log (
 insert into private.app_tokens (name, token_hash) values ('weekly_digest', '1d47c2baabc85d4b7570a388256749aa0361d41bdead2378bfdb697c7e438ba1')
 on conflict (name) do update set token_hash = excluded.token_hash;
 
-create or replace function public.claim_weekly_digests(p_token text, p_week_start date)
+drop function if exists public.claim_weekly_digests(text, date);
+create function public.claim_weekly_digests(p_token text, p_week_start date)
 returns table (
   user_id uuid, email text, full_name text,
   income_paise bigint, expense_paise bigint, txn_count integer,
   top_category text, top_category_paise bigint,
-  month_expense_paise bigint, default_budget_paise bigint, budgets jsonb
+  month_expense_paise bigint, default_budget_paise bigint, budgets jsonb, goals jsonb
 )
 language plpgsql security definer set search_path = public, extensions
 as $$
@@ -62,6 +63,12 @@ begin
       ) order by (b.category_id is not null), c.name)
       from public.budgets b left join public.categories c on c.id = b.category_id
       where b.user_id = e.id and b.year = extract(year from v_end) and b.month = extract(month from v_end)
+    ), '[]'::jsonb),
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'title', g.title, 'saved', g.saved_amount_paise, 'target', g.target_amount_paise, 'target_date', g.target_date
+      ) order by g.target_date nulls last, g.title)
+      from public.savings_goals g where g.user_id = e.id
     ), '[]'::jsonb)
   from eligible e
   join claimed cl on cl.uid = e.id

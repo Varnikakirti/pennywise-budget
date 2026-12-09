@@ -126,6 +126,39 @@ def last_week_start(today: date) -> date:
     return today - timedelta(days=today.weekday())
 
 
+def goal_nudge(pct: int, left: int, target_date: str | None) -> str:
+    if left <= 0:
+        return "Goal reached — time to celebrate!"
+    if target_date:
+        weeks = (date.fromisoformat(target_date) - date.today()).days / 7
+        if weeks >= 1:
+            return f"Save about {inr(round(left / weeks))} a week to hit it on time."
+    if pct >= 75:
+        return f"So close — just {inr(left)} to go!"
+    if pct >= 50:
+        return "Over halfway there — keep it rolling!"
+    if pct >= 25:
+        return "Great momentum — every rupee counts."
+    return "Every journey starts small — add a little this week!"
+
+
+def render_goals(goals: list) -> str:
+    if not goals:
+        return ""
+    items = ""
+    for g in goals:
+        pct = min(100, round(g["saved"] / g["target"] * 100)) if g["target"] else 0
+        items += (
+            f'<tr><td style="padding:8px 0;color:#24413f;font-size:14px"><strong>{escape(g["title"])}</strong> · '
+            f'{inr(g["saved"])} of {inr(g["target"])} ({pct}%)<br>'
+            f'<span style="color:#1f6f6b">{escape(goal_nudge(pct, g["target"] - g["saved"], g.get("target_date")))}</span></td></tr>'
+        )
+    return (
+        '<h3 style="margin:24px 0 4px;color:#1f4a48;font-size:16px">Savings goals</h3>'
+        f'<table role="presentation" width="100%" style="border-collapse:collapse">{items}</table>'
+    )
+
+
 def render_digest(row: dict, week_start: date) -> tuple[str, str]:
     week_end = week_start + timedelta(days=6)
     span = f"{week_start:%d %b} – {week_end:%d %b %Y}"
@@ -146,6 +179,7 @@ def render_digest(row: dict, week_start: date) -> tuple[str, str]:
         f'<table role="presentation" width="100%" style="font-size:14px;border-collapse:collapse">{rows}</table>'
         if rows else '<p style="color:#5b6f6d;font-size:14px">You have no budgets set yet. Add one in Pennywise to track progress here.</p>'
     )
+    goal_block = render_goals(row.get("goals") or [])
     top = (
         f'<p style="margin:12px 0 0;color:#24413f;font-size:14px">Top spending: <strong>{escape(row["top_category"])}</strong> ({inr(row["top_category_paise"])})</p>'
         if row.get("top_category") else ""
@@ -161,7 +195,7 @@ def render_digest(row: dict, week_start: date) -> tuple[str, str]:
         f'<td style="background:#dff2ea;border-radius:12px;padding:12px"><div style="color:#5b6f6d">Earned</div><div style="font-size:20px;font-weight:bold;color:#1f6f6b">{inr(row["income_paise"])}</div></td>'
         '</tr></table>'
         f'<p style="margin:12px 0 0;color:#5b6f6d;font-size:13px">{row["txn_count"]} transaction{"s" if row["txn_count"] != 1 else ""} recorded this week.</p>'
-        f'{top}{budget_block}'
+        f'{top}{budget_block}{goal_block}'
         f'<p style="margin:24px 0 0"><a href="{APP_URL}/reports" style="background:#1f6f6b;color:#ffffff;padding:12px 20px;border-radius:999px;text-decoration:none;font-size:14px">Open my report</a></p>'
         '<p style="margin:24px 0 0;color:#8a9795;font-size:12px">Sent by Pennywise because Monthly report emails are on in Settings. '
         'We never ask for your password or card details by email.</p>'
