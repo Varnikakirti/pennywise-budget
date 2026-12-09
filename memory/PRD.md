@@ -19,6 +19,11 @@ Continue (not rebuild) the existing Lovable-built Pennywise personal finance sit
 - New project ref rtlqgqdeqmsltawaxylp connected (frontend VITE_SUPABASE_URL/KEY, backend SUPABASE_URL/KEY). URL normalised (strips /rest/v1).
 - Setup SQL: /app/frontend/supabase/setup_new_project.sql (also served at /pennywise-setup.sql). Waiting on user to run it, set Site URL/Redirect URLs, enable Google.
 - Google button now auto-shows when Supabase reports google provider enabled.
+## Weekly spending email (Dec 2026)
+- Cron .emergent/crons.yml: Sundays 18:00 Asia/Kolkata -> POST /api/cron/weekly-digest (WEBHOOK_CRON_SECRET, 202 ack, background).
+- No service-role key: SECURITY DEFINER fn public.claim_weekly_digests(token, week_start) returns aggregates only for notify_reports users; token sha256 stored in private.app_tokens; send log private.weekly_digest_log (idempotent), release on failure.
+- SQL: supabase/migrations/0001_weekly_digest.sql (served /weekly-digest-setup.sql) — USER MUST RUN IT.
+- Email via Emergent managed Resend (backend/digest.py), test send to delivered@resend.dev OK.
 ## Pending / blocked
 - Logged-in E2E testing blocked: needs a confirmed Supabase test user (user to create via Dashboard).
 - Google OAuth redirect URL must be added in Supabase Dashboard.

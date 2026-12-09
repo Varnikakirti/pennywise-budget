@@ -15,6 +15,8 @@ from emergentintegrations.llm.chat import LlmChat, StreamDone, TextDelta, UserMe
 
 load_dotenv(Path(__file__).parent / ".env")
 
+from digest import router as digest_router  # noqa: E402
+
 SUPABASE_URL = re.sub(r"/(rest|auth)/v1/?$", "", os.environ["SUPABASE_URL"].rstrip("/"))
 SUPABASE_KEY = os.environ["SUPABASE_PUBLISHABLE_KEY"]
 LLM_KEY = os.environ["EMERGENT_LLM_KEY"]
@@ -138,6 +140,7 @@ async def penny_chat(body: ChatRequest, authorization: str | None = Header(defau
 
 
 app.include_router(api)
+app.include_router(digest_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

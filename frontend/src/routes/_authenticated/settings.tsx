@@ -27,7 +27,7 @@ const NOTIFY: { key: NotifyKey; label: string }[] = [
   { key: "notify_budget", label: "Budget alerts at 75%, 90% and 100%" },
   { key: "notify_recurring", label: "Upcoming recurring payments" },
   { key: "notify_goals", label: "Savings goal milestones" },
-  { key: "notify_reports", label: "Monthly report ready" },
+  { key: "notify_reports", label: "Monthly report + Sunday weekly email" },
 ];
 
 function useSaveProfile() {
