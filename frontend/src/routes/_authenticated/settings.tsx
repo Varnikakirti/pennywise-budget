@@ -81,7 +81,7 @@ function ProfileCard() {
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="pw-card grid gap-4 p-6" data-testid="settings-profile-form">
+    <form onSubmit={(e) => void submit(e)} className="pw-card grid h-fit content-start gap-4 p-6" data-testid="settings-profile-form">
       <h2 className="text-2xl font-semibold">Profile</h2>
       <div className="flex items-center gap-4">
         <UserAvatar path={profile.avatar_url} name={profile.full_name} email={email} className="size-16" />
@@ -99,7 +99,7 @@ function ProfileCard() {
           <SelectTrigger className="h-11 w-full rounded-full" data-testid="settings-currency-select"><SelectValue /></SelectTrigger>
           <SelectContent>{CURRENCIES.map((c) => <SelectItem key={c.code} value={c.code}>{c.code} — {c.name}</SelectItem>)}</SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">Amounts are stored in INR and converted for display only.</p>
+        <p className="text-xs text-muted-foreground">Amounts are stored in INR and converted for display only. Click Save profile to apply.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5"><Label htmlFor="s-inc">Monthly income (₹)</Label><Input id="s-inc" inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} className="h-11 rounded-full" data-testid="settings-income-input" /></div>

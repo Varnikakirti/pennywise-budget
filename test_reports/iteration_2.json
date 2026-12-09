@@ -1,0 +1,53 @@
+{
+  "summary": "Customer case confirmed fixed: in a real browser, pennywise.qa.e1@gmail.com / PennyTest#2026 logs in, lands on /overview, sees onboarding (name pre-filled 'Asha Test'), Continue -> 'Go to my dashboard' -> dashboard, and stays logged in after a refresh. Sign-up of a NEW user (pennywise.qa.e2+t16107@gmail.com) goes straight into the app with no email confirmation. Every logged-in page was tested end to end with the new user: add income 1000 (Allowance) and expense 125 (Food and Dining) -> Overview shows 1,000 / 125 / 875 / 87.5% and Reports shows the same totals. On Transactions, search, the type and category filters, CSV export, edit (50->75 persists after refresh) and delete (with a confirm dialog) all work. Budgets: overall budget meter, category budget with spent amount, 75% toast and remove all work. Goals: create, contribute (40% -> 100%), 'Goal reached' toast + confetti, Overview 'Goals completed' badge, delete. Recurring: a start date of today auto-creates a transaction, and the active switch and delete work. Converter: result and swap work with live rates. Penny AI streamed real answers quoting exactly 1,000 / 125 / 875 / 87.5% / 200 budget / goal, with no invented data. Settings: name save persists, a notification switch persists after refresh, category add/delete, dark/light theme, display currency USD -> overview shows $10.79/$1.35 (this needs 'Save profile' to be clicked). All 10 sidebar links work with no 404. Log out goes to /auth, and a protected URL redirects to /auth. Mobile 390x844: overview and transactions have no horizontal overflow, the bottom nav works and the 'More' sheet works. RLS checked: user e1 cannot see e2's rows and anon gets []. Backend pytest: 8/9 pass. Weekly digest cron: no or wrong bearer -> 401, valid bearer + JSON body -> 202, BUT an empty body -> 400, a non-object JSON body -> 500, the actual email send returned 422 for the opted-in user, and the 'Weekly digest ... sent=' log line never appears.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/cron/weekly-digest (background run_weekly_digest)", "issue": "The digest email to the opted-in recipient fails. The Emergent email API returned 422, so backend.err.log only shows 'Email send failed: 422' + 'Weekly digest send failed for a user: HTTPStatusError'. A plain test email and a fully rendered digest sent to delivered@resend.dev both returned 202, so the template and the key are fine. The 422 is specific to the recipient row or address from claim_weekly_digests. The response body is not logged, so the exact reason cannot be seen. Fix: log resp.text[:300] on 4xx, then fix the recipient field.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/cron/weekly-digest", "issue": "The 'Weekly digest <date>: sent=X failed=Y' line is logged at logger.info. Logging is never configured (no basicConfig or handler on 'pennywise.digest'), so INFO lines are dropped and the sent= line never appears in either supervisor log. Add logging.basicConfig(level=logging.INFO) or a handler."},
+      {"endpoint": "POST /api/cron/weekly-digest", "issue": "A body that is valid JSON but not an object (e.g. [1]) gives 500 AttributeError: 'list' object has no attribute 'get' at digest.py:246. Use `envelope if isinstance(envelope, dict) else {}`."},
+      {"endpoint": "POST /api/cron/weekly-digest", "issue": "A valid bearer with an empty body returns 400 'Invalid body'. Cron providers that POST with no body will fail. Treat an empty body as {}."},
+      {"endpoint": "digest.last_week_start", "issue": "The name says last week, but it returns the Monday of the CURRENT week (today - weekday()). When it runs on Sunday it covers the current Mon-Sun, which is probably intended, but on Monday it covers only today. Check the intended window."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Onboarding welcome screen", "issue": "onboarded=true is only saved when 'Go to my dashboard' is clicked. If the user navigates away or refreshes on the welcome screen, the onboarding form shows again even though the profile was already saved.", "selector": "button:has-text('Go to my dashboard')", "priority": "LOW"},
+      {"component": "Settings display currency", "issue": "Changing the currency Select does nothing until 'Save profile' is clicked; the notification switches, by contrast, save instantly. Users will expect it to apply right away, or need a hint.", "selector": "[data-testid=settings-currency-select]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Recurring create", "issue": "The supabase.rpc('process_recurring_transactions') result is not checked, so a failure there would be silent while the 'Recurring item added' toast still shows. It worked in testing. The auto-created txn shows payment method 'Other', while manual txns show '—'.", "affected_selectors": ["[data-testid=recurring-create-btn]"]}
+    ],
+    "design_issues": [
+      {"screen": "Goals / Add Transaction / Recurring", "issues": ["Date inputs use the native browser date picker (mm/dd/yyyy) instead of the shadcn Calendar/Popover"]},
+      {"screen": "Settings (desktop)", "issues": ["The Profile card's form is a grid that stretches to the height of the right column, which leaves a large uneven gap above the avatar and between fields. Add content-start/h-fit."]},
+      {"screen": "Dark mode sidebar", "issues": ["The piggy logo keeps a light square background on the dark sidebar"]},
+      {"screen": "Mobile 390px", "issues": ["Overview KPI cards are single-column and very tall (about 160px each, mostly empty), so only 3 KPIs fit in the first viewport. A 2-column grid would help.", "The 'More' sheet truncates labels ('Add Transacti…', 'Currency Co…')", "On Transactions, the month picker button and the scope select both show 'December 2026', which is redundant"]},
+      {"screen": "Global", "issues": ["Auth page, overview, add page and app-shell nav/user menu have no data-testid attributes (tests had to use labels/roles)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pennywise_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix the weekly digest 422 on email send: log the response body, then fix the recipient/payload for the claim_weekly_digests rows",
+    "Configure logging so the 'Weekly digest ... sent=' INFO line is visible",
+    "digest.py:246 must handle non-dict JSON (500 -> 400), and an empty body should be treated as {}",
+    "Update /app/memory/test_credentials.md: pennywise.qa.e1@gmail.com is now confirmed and can log in (the file still says 'Unconfirmed (cannot log in)')",
+    "Optional: replace native date inputs with the shadcn calendar; fix the Settings profile card gaps; persist onboarded on Continue; add data-testids to auth/overview/add/app-shell"
+  ],
+  "critical_code_review_comments": [
+    "digest.py send_email: on 4xx it logs only the status code. Include the body so failures can be debugged.",
+    "digest.py _seen_runs is an in-memory set that grows without limit and resets on restart; acceptable since claim_weekly_digests is idempotent per week.",
+    "recurring.tsx create(): the rpc result is not passed through check(), so errors are swallowed.",
+    "goals.tsx deletes a goal without a confirmation dialog, while transactions have one. This is inconsistent and makes accidental data loss possible.",
+    "The frontend runs the Vite dev server behind the public URL. A full page load fetches hundreds of unbundled modules, and the ingress returns 429 on rapid reloads, which gave a blank page during testing (seen on page.goto). Not an issue in production builds, but it can be seen in preview."
+  ],
+  "updated_files": ["/app/backend/tests/test_pennywise_api.py"],
+  "success_rate": {"backend": "89% (8/9 pytest; plus digest email delivery failing 422)", "frontend": "100% of requested flows functional (minor UX/design notes only)"},
+  "test_credentials": "pennywise.qa.e1@gmail.com / PennyTest#2026 (works now, onboarding completed, no transactions). New throwaway user: pennywise.qa.e2+t16107@gmail.com / PennyTest#2026 (name TEST_Ravi Sharma)",
+  "seed_data_creation": "On user pennywise.qa.e2+t16107: 2 txns (TEST_allowance income 1000, TEST_lunch expense 125, Dec 2026) and an overall Dec 2026 budget of 200 are kept for regression (the Penny pytest relies on them). Other test records (TEST_editme x2, TEST_Netflix recurring + its txn, TEST_Laptop goal + contributions, TEST_Snacks category, Food budget) were deleted. notify_goals for this user was toggled to false. The Supabase auth user itself cannot be deleted with the publishable key. On e1, onboarding was completed with the pre-filled name 'Asha Test' (onboarded=true).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use client-side sidebar navigation instead of page.goto between pages: full reloads hit 429 from the ingress (Vite dev modules) and render blank. There is no session persistence across browser_automation calls, so log in at /auth each time (#auth-email, #auth-password, form button[type=submit]). TransactionForm ids: #txn-amount, #txn-category (shadcn select, options by role), radio 'income'/'expense'. The delete confirm is an alertdialog with a 'Delete' button. Do NOT call the cron with a valid bearer casually, because it sends real emails to opted-in users (e1 has notify_reports=true).",
+  "rca of the issue": "Customer case (cannot log in / sent back to login): reproduced as FIXED. Supabase /auth/v1/token with the e1 credentials returns 200 with an access_token, and the browser login lands on /overview and survives a reload. The earlier cause was an unconfirmed email; it is now resolved by auto-confirm. Remaining defect, weekly digest: the claim RPC works now (the earlier PGRST202 'claim_weekly_digests not found' is in old log lines), but delivery fails with 422 from the email API for the claimed recipient, and the INFO summary is never printed because logging is not configured."
+}

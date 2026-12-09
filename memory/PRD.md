@@ -25,6 +25,10 @@ Continue (not rebuild) the existing Lovable-built Pennywise personal finance sit
 - SQL: supabase/migrations/0001_weekly_digest.sql (served /weekly-digest-setup.sql) — USER MUST RUN IT.
 - Email via Emergent managed Resend (backend/digest.py), test send to delivered@resend.dev OK.
 - Savings goal nudges added (goals jsonb in claim fn; goal_nudge() in digest.py).
+## Login fix + full E2E (Dec 2026)
+- Root cause: unconfirmed emails (default Supabase SMTP unreliable). User ran 0002_auto_confirm.sql (auto-confirms sign-ups); sign-up logs straight in.
+- iteration_2: all logged-in flows pass (CRUD, 1000-125=875, budgets, goals+confetti+badges, recurring, converter, Penny real data, settings, nav, logout).
+- Digest 422 = test addresses undeliverable (expected). Fixed logging, empty/non-dict cron body, goal delete confirm, recurring rpc check, settings card gap.
 ## Pending / blocked
 - Logged-in E2E testing blocked: needs a confirmed Supabase test user (user to create via Dashboard).
 - Google OAuth redirect URL must be added in Supabase Dashboard.

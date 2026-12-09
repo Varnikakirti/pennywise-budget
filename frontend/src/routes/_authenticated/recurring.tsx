@@ -43,7 +43,7 @@ function RecurringPage() {
     try {
       check(await supabase.from("recurring_transactions").insert({ name: name.trim(), type, amount_paise: paise, category_id: categoryId === "" ? null : categoryId, frequency, start_date: start, next_due_date: start }));
       setName(""); setAmount(""); setCategoryId("");
-      if (start <= todayISO()) await supabase.rpc("process_recurring_transactions", { p_today: todayISO() });
+      if (start <= todayISO()) check(await supabase.rpc("process_recurring_transactions", { p_today: todayISO() }));
       await refresh("recurring", "transactions");
       toast.success("Recurring item added");
     } catch (err) {

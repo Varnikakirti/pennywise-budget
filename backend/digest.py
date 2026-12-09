@@ -1,4 +1,5 @@
 import hmac
+import json
 import ipaddress
 import logging
 import os
@@ -12,6 +13,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("pennywise.digest")
 router = APIRouter(prefix="/api/cron")
 
@@ -112,7 +114,7 @@ async def send_email(*, to: str, subject: str, html: str) -> str | None:
         if body.get("code") in ("insufficient_credits", "integration_disabled", "daily_limit_reached"):
             logger.warning("Email paused: %s (%s): %s", body.get("code"), resp.status_code, body.get("message", ""))
         else:
-            logger.error("Email send failed: %s", resp.status_code)
+            logger.error("Email send failed: %s %s", resp.status_code, body.get("code") or resp.text[:200])
         resp.raise_for_status()
     return resp.json().get("id")
 
@@ -239,11 +241,14 @@ async def weekly_digest_cron(request: Request, background: BackgroundTasks, auth
     token = authorization[7:] if authorization and authorization.startswith("Bearer ") else ""
     if not token or not hmac.compare_digest(token, CRON_SECRET):
         raise HTTPException(401, "Unauthorized")
+    raw = await request.body()
     try:
-        envelope = await request.json()
+        envelope = json.loads(raw) if raw.strip() else {}
     except ValueError:
         raise HTTPException(400, "Invalid body")
-    run_id = x_webhook_id or (envelope or {}).get("run_id") or ""
+    if not isinstance(envelope, dict):
+        raise HTTPException(400, "Invalid body")
+    run_id = x_webhook_id or envelope.get("run_id") or ""
     if run_id and run_id in _seen_runs:
         return {"status": "duplicate"}
     if run_id:

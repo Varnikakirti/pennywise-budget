@@ -59,6 +59,7 @@ function GoalCard({ goal }: { goal: Goal }) {
     }
   };
   const remove = async () => {
+    if (!window.confirm(`Delete "${goal.title}" and its contributions?`)) return;
     try {
       check(await supabase.from("savings_goals").delete().eq("id", goal.id));
       await refresh("goals", "contributions");
