@@ -107,7 +107,11 @@ function AuthPage() {
         });
         if (err) throw err;
         if (data.session) await navigate({ to: "/overview", replace: true });
-        else setSent(`We sent a confirmation link to ${cleanEmail}. Open it to activate your account (it may open a Lovable page — that's fine), then come back here and log in.`);
+        else {
+          const { error: loginErr } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+          if (!loginErr) await navigate({ to: "/overview", replace: true });
+          else setSent(`We sent a confirmation link to ${cleanEmail}. Open it to activate your account, then come back here and log in.`);
+        }
       } else {
         const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
