@@ -166,7 +166,12 @@ function useBackgroundSync(profile: Profile) {
       .from("notifications")
       .upsert(drafts, { onConflict: "user_id,dedupe_key", ignoreDuplicates: true })
       .then(({ error }) => {
-        if (!error) void refresh("notifications");
+        if (error) return;
+        for (const d of drafts.filter((x) => x.kind === "budget")) {
+          const over = d.title.includes("exceeded");
+          (over ? toast.error : toast.warning)(d.title, { description: d.message, duration: 8000 });
+        }
+        void refresh("notifications");
       });
   }, [txns.data, budgets.data, categories.data, goals.data, recurring.data, notifications.data, profile, refresh]);
 }
