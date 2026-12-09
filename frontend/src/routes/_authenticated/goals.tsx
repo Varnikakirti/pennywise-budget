@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import confetti from "canvas-confetti";
 import { PiggyBank, Plus, Trash2, Trophy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -19,6 +20,20 @@ export const Route = createFileRoute("/_authenticated/goals")({
   component: Goals,
 });
 
+const CONFETTI_COLORS = ["#1f6f6b", "#bfe6d6", "#f4c9a8", "#f6efe2", "#e08a3c"];
+
+function celebrate() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const end = Date.now() + 1200;
+  void confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 }, colors: CONFETTI_COLORS });
+  const frame = () => {
+    void confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors: CONFETTI_COLORS });
+    void confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors: CONFETTI_COLORS });
+    if (Date.now() < end) requestAnimationFrame(frame);
+  };
+  frame();
+}
+
 function GoalCard({ goal }: { goal: Goal }) {
   const { fmt } = useApp();
   const refresh = useRefresh();
@@ -35,7 +50,10 @@ function GoalCard({ goal }: { goal: Goal }) {
       check(await supabase.from("goal_contributions").insert({ goal_id: goal.id, amount_paise: paise }));
       setAmount("");
       await refresh("goals", "contributions");
-      toast.success(paise >= left ? "Goal reached — amazing!" : "Contribution added");
+      if (paise >= left) {
+        celebrate();
+        toast.success(`Goal reached: ${goal.title} — amazing!`);
+      } else toast.success("Contribution added");
     } catch (err) {
       toast.error(errorMessage(err));
     }
